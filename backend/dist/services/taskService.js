@@ -250,35 +250,44 @@ export const taskService = {
         return updated;
     },
     // 4. Employee Delete Self-Planned Visit (Rule 4: 9:00 AM IST cutoff)
-    async deleteByEmployee(employeeId, id) {
-        const task = await taskRepository.findById(id);
-        if (!task || task.employeeId !== employeeId) {
-            throw new ServiceError("Visit record not found.", 404);
-        }
-        if (task.source !== "self" || task.createdBy !== employeeId) {
-            throw new ServiceError("Assigned by Admin — only Admin can delete this visit.", 403);
-        }
-        if (!["assigned", "pending"].includes(task.status)) {
-            throw new ServiceError("This visit has already started and cannot be deleted.", 400);
-        }
-        const pastCutoff = isPastCutoff(task.scheduledDate);
-        if (pastCutoff) {
-            // Archive as 'cancelled'
-            await taskRepository.update(id, { status: "cancelled" });
-            await taskRepository.createHistory({
-                id: `HST-${crypto.randomUUID()}`,
-                taskId: id,
-                kind: "cancelled",
-                by: employeeId,
-                note: "Cancelled by employee after 9:00 AM.",
-                before: task,
-            });
-            return "archived";
-        }
-        // Before cutoff: hard delete
-        await taskRepository.delete(id);
-        return "deleted";
-    },
+    // async deleteByEmployee(
+    //   employeeId: string,
+    //   id: string,
+    // ): Promise<"deleted" | "archived"> {
+    //   const task = await taskRepository.findById(id);
+    //   if (!task || task.employeeId !== employeeId) {
+    //     throw new ServiceError("Visit record not found.", 404);
+    //   }
+    //   if (task.source !== "self" || task.createdBy !== employeeId) {
+    //     throw new ServiceError(
+    //       "Assigned by Admin — only Admin can delete this visit.",
+    //       403,
+    //     );
+    //   }
+    //   if (!["assigned", "pending"].includes(task.status)) {
+    //     throw new ServiceError(
+    //       "This visit has already started and cannot be deleted.",
+    //       400,
+    //     );
+    //   }
+    //   const pastCutoff = isPastCutoff(task.scheduledDate);
+    //   if (pastCutoff) {
+    //     // Archive as 'cancelled'
+    //     await taskRepository.update(id, { status: "cancelled" });
+    //     await taskRepository.createHistory({
+    //       id: `HST-${crypto.randomUUID()}`,
+    //       taskId: id,
+    //       kind: "cancelled",
+    //       by: employeeId,
+    //       note: "Cancelled by employee after 9:00 AM.",
+    //       before: task,
+    //     });
+    //     return "archived";
+    //   }
+    //   // Before cutoff: hard delete
+    //   await taskRepository.delete(id);
+    //   return "deleted";
+    // },
     // 5. Admin Delete Visit
     async deleteByAdmin(id, adminId) {
         const task = await taskRepository.findById(id);

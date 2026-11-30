@@ -4,6 +4,7 @@ import { taskService } from "../services/taskService.js";
 import { taskRepository } from "../repositories/taskRepository.js";
 import { ServiceError } from "../lib/errors.js";
 import { requireAuth, requireAdmin } from "../middlewares/auth.js";
+import { compressPhoto } from "../lib/image.js";
 const assignSchema = z.object({
     employeeId: z.string().min(1, "Select an employee."),
     locationId: z.string().min(1, "Select a location."),
@@ -155,22 +156,33 @@ taskRoutes.post("/:id/record-gps", async (c) => {
     return c.json(updated);
 });
 // DELETE /tasks/:id (Employee or Admin deletes visit)
-taskRoutes.delete("/:id", async (c) => {
+// taskRoutes.delete("/:id", async (c) => {
+//   const user = c.get("user");
+//   const id = c.req.param("id");
+//   try {
+//     if (user.role === "admin") {
+//       await taskService.deleteByAdmin(id, user.userId);
+//       return c.json({ success: true, message: "Visit deleted by Admin." });
+//     } else {
+//       const result = await taskService.deleteByEmployee(user.userId, id);
+//       return c.json({
+//         success: true,
+//         action: result,
+//         message: result === "archived" ? "Visit cancelled and archived to history." : "Visit deleted.",
+//       });
+//     }
+//   } catch (err: any) {
+//     if (err instanceof ServiceError) return c.json({ error: err.message }, err.status as any);
+//     return c.json({ error: "Internal server error" }, 500);
+//   }
+// });
+// DELETE /tasks/:id (Admin only)
+taskRoutes.delete("/:id", requireAdmin, async (c) => {
     const user = c.get("user");
     const id = c.req.param("id");
     try {
-        if (user.role === "admin") {
-            await taskService.deleteByAdmin(id, user.userId);
-            return c.json({ success: true, message: "Visit deleted by Admin." });
-        }
-        else {
-            const result = await taskService.deleteByEmployee(user.userId, id);
-            return c.json({
-                success: true,
-                action: result,
-                message: result === "archived" ? "Visit cancelled and archived to history." : "Visit deleted.",
-            });
-        }
+        await taskService.deleteByAdmin(id, user.userId);
+        return c.json({ success: true, message: "Visit deleted by Admin." });
     }
     catch (err) {
         if (err instanceof ServiceError)
@@ -201,12 +213,17 @@ taskRoutes.post("/:id/stages", async (c) => {
         }
         let photoData;
         const photoFile = formData.get("photo");
+        // if (photoFile && typeof photoFile.arrayBuffer === "function") {
+        //   const arr = await photoFile.arrayBuffer();
+        //   photoData = {
+        //     buffer: Buffer.from(arr),
+        //     mime: photoFile.type || "image/jpeg",
+        //   };
+        // }
         if (photoFile && typeof photoFile.arrayBuffer === "function") {
             const arr = await photoFile.arrayBuffer();
-            photoData = {
-                buffer: Buffer.from(arr),
-                mime: photoFile.type || "image/jpeg",
-            };
+            const out = await compressPhoto(Buffer.from(arr), photoFile.type || "image/jpeg");
+            photoData = { buffer: out.buffer, mime: out.mime };
         }
         const result = await taskService.submitStage(taskId, user.userId, {
             type,

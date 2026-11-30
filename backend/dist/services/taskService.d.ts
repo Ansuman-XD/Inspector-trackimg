@@ -30,7 +30,6 @@ export declare const taskService: {
     assign(input: AssignTaskInput, adminId: string): Promise<TaskRecord>;
     plan(employeeId: string, input: PlanTaskInput): Promise<TaskRecord>;
     updatePlan(employeeId: string, id: string, input: PlanTaskInput): Promise<TaskRecord>;
-    deleteByEmployee(employeeId: string, id: string): Promise<"deleted" | "archived">;
     deleteByAdmin(id: string, adminId: string): Promise<void>;
     submitStage(taskId: string, employeeId: string, input: StageSubmissionInput): Promise<{
         status: "accepted" | "rejected";
