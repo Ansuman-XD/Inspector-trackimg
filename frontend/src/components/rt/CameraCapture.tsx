@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Camera, CameraOff, RotateCcw, Check, Loader2, Upload, SwitchCamera } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { compressToDataUrl } from "@/lib/imageCompression";
 
 type State = "loading" | "live" | "captured" | "error";
 
@@ -57,13 +58,16 @@ export function CameraCapture({ onUse }: { onUse: (dataUrl: string, at: string) 
 
   useEffect(() => { start(); return stop; }, []);
 
+  // function compress(src: CanvasImageSource, w: number, h: number) {
+  //   const max = 960, scale = Math.min(1, max / Math.max(w, h));
+  //   const c = document.createElement("canvas");
+  //   c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+  //   c.getContext("2d")!.drawImage(src, 0, 0, c.width, c.height);
+  //   return c.toDataURL("image/jpeg", 0.68);
+  // }
   function compress(src: CanvasImageSource, w: number, h: number) {
-    const max = 960, scale = Math.min(1, max / Math.max(w, h));
-    const c = document.createElement("canvas");
-    c.width = Math.round(w * scale); c.height = Math.round(h * scale);
-    c.getContext("2d")!.drawImage(src, 0, 0, c.width, c.height);
-    return c.toDataURL("image/jpeg", 0.68);
-  }
+  return compressToDataUrl(src, w, h);
+}
 
   function capture() {
     const v = video.current; if (!v || !v.videoWidth) return;
