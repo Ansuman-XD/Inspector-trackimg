@@ -20,6 +20,6 @@ export const config = {
   photoRetentionDays: Number(process.env.PHOTO_RETENTION_DAYS) || 7,
 importantPhotoRetentionDays: Number(process.env.IMPORTANT_PHOTO_RETENTION_DAYS) || 30,
 notificationRetentionDays: Number(
-  process.env.NOTIFICATION_RETENTION_DAYS || 7
+  process.env.NOTIFICATION_RETENTION_DAYS || 3
 ),
 };

@@ -4,6 +4,7 @@ import { taskService } from "../services/taskService.js";
 import { taskRepository } from "../repositories/taskRepository.js";
 import { ServiceError } from "../lib/errors.js";
 import { requireAuth, requireAdmin } from "../middlewares/auth.js";
+import { compressPhoto } from "../lib/image.js";
 
 const assignSchema = z.object({
   employeeId: z.string().min(1, "Select an employee."),
@@ -239,13 +240,18 @@ taskRoutes.post("/:id/stages", async (c) => {
 
     let photoData: { buffer: Buffer; mime: string } | undefined;
     const photoFile = formData.get("photo") as File | null;
+    // if (photoFile && typeof photoFile.arrayBuffer === "function") {
+    //   const arr = await photoFile.arrayBuffer();
+    //   photoData = {
+    //     buffer: Buffer.from(arr),
+    //     mime: photoFile.type || "image/jpeg",
+    //   };
+    // }
     if (photoFile && typeof photoFile.arrayBuffer === "function") {
-      const arr = await photoFile.arrayBuffer();
-      photoData = {
-        buffer: Buffer.from(arr),
-        mime: photoFile.type || "image/jpeg",
-      };
-    }
+  const arr = await photoFile.arrayBuffer();
+  const out = await compressPhoto(Buffer.from(arr), photoFile.type || "image/jpeg");
+  photoData = { buffer: out.buffer, mime: out.mime };
+}
 
     const result = await taskService.submitStage(taskId, user.userId, {
       type,
