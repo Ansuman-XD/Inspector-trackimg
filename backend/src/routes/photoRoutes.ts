@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { eq } from "drizzle-orm";
 import { photoRepository } from "../repositories/photoRepository.js";
 import { taskRepository } from "../repositories/taskRepository.js";
+import { s3Service } from "../services/s3Service.js";
 import { requireAuth, requireAdmin } from "../middlewares/auth.js";
 import { config } from "../config.js";
 import { db } from "../db/index.js";
@@ -48,8 +49,17 @@ photoRoutes.get("/:id", requireAuth, async (c) => {
     return c.json({ error: "Photo expired", expired: true }, 410);
   }
 
+  if (photo.s3Key && s3Service.isConfigured()) {
+    const presignedUrl = await s3Service.getPresignedPhotoUrl(photo.s3Key);
+    return c.redirect(presignedUrl, 302);
+  }
+
+  if (!photo.data) {
+    return c.json({ error: "Photo data missing" }, 404);
+  }
+
   // Convert Buffer → Uint8Array so Hono's TypeScript types accept it
-   const bytes = Buffer.from(photo.data as Buffer);
+  const bytes = Buffer.from(photo.data as Buffer);
 
   return new Response(bytes as unknown as BodyInit, {
     status: 200,
@@ -66,8 +76,13 @@ photoRoutes.get("/rejected/:id", requireAuth, requireAdmin, async (c) => {
   const id = c.req.param("id");
   const photo = await photoRepository.findRejectedPhoto(id);
 
-  if (!photo || !photo.data) {
+  if (!photo || (!photo.data && !photo.s3Key)) {
     return c.json({ error: "No photo attached to this rejected submission" }, 404);
+  }
+
+  if (photo.s3Key && s3Service.isConfigured()) {
+    const presignedUrl = await s3Service.getPresignedPhotoUrl(photo.s3Key);
+    return c.redirect(presignedUrl, 302);
   }
 
   const bytes = Buffer.from(photo.data as Buffer);

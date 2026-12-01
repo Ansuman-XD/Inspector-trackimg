@@ -1410,7 +1410,7 @@ export declare const stagePhotos: import("drizzle-orm/pg-core").PgTableWithColum
             columnType: "PgCustomColumn";
             data: Buffer<ArrayBufferLike>;
             driverParam: unknown;
-            notNull: true;
+            notNull: false;
             hasDefault: false;
             isPrimaryKey: false;
             isAutoincrement: false;
@@ -1422,6 +1422,23 @@ export declare const stagePhotos: import("drizzle-orm/pg-core").PgTableWithColum
         }, {}, {
             pgColumnBuilderBrand: "PgCustomColumnBuilderBrand";
         }>;
+        s3Key: import("drizzle-orm/pg-core").PgColumn<{
+            name: "s3_key";
+            tableName: "stage_photos";
+            dataType: "string";
+            columnType: "PgText";
+            data: string;
+            driverParam: string;
+            notNull: false;
+            hasDefault: false;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: [string, ...string[]];
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
         mime: import("drizzle-orm/pg-core").PgColumn<{
             name: "mime";
             tableName: "stage_photos";
@@ -1863,6 +1880,23 @@ export declare const rejectedSubmissions: import("drizzle-orm/pg-core").PgTableW
         }, {}, {
             pgColumnBuilderBrand: "PgCustomColumnBuilderBrand";
         }>;
+        photoS3Key: import("drizzle-orm/pg-core").PgColumn<{
+            name: "photo_s3_key";
+            tableName: "rejected_submissions";
+            dataType: "string";
+            columnType: "PgText";
+            data: string;
+            driverParam: string;
+            notNull: false;
+            hasDefault: false;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: [string, ...string[]];
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
         photoMime: import("drizzle-orm/pg-core").PgColumn<{
             name: "photo_mime";
             tableName: "rejected_submissions";

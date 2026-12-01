@@ -5,6 +5,7 @@ import { locationRepository } from "../repositories/locationRepository.js";
 import { haversine, todayIST, isPastCutoff, isPlannedBeforeCutoff, } from "../lib/geo.js";
 import { ServiceError } from "../lib/errors.js";
 import { config } from "../config.js";
+import { s3Service } from "./s3Service.js";
 import { photoRepository } from "../repositories/photoRepository.js";
 export const taskService = {
     // 1. Admin Assign Visit
@@ -450,10 +451,19 @@ export const taskService = {
                 ? config.importantPhotoRetentionDays
                 : config.photoRetentionDays;
             const expiresAt = new Date(serverDate.getTime() + days * 24 * 60 * 60 * 1000);
+            const photoId = `PH-${crypto.randomUUID()}`;
+            let s3Key = null;
+            let data = input.photo.buffer;
+            if (s3Service.isConfigured()) {
+                s3Key = `stages/${taskId}/${stageId}`;
+                await s3Service.uploadPhoto(s3Key, input.photo.buffer, input.photo.mime);
+                data = null;
+            }
             await taskRepository.createStagePhoto({
-                id: `PH-${crypto.randomUUID()}`,
+                id: photoId,
                 stageId,
-                data: input.photo.buffer,
+                data,
+                s3Key,
                 mime: input.photo.mime,
                 expiresAt,
             });

@@ -5,6 +5,7 @@ export declare const photoRepository: {
     deleteExpiredPhotos(now?: Date): Promise<number>;
     findRejectedPhoto(rejectedSubmissionId: string): Promise<{
         data: Buffer | null;
+        s3Key: string | null;
         mime: string | null;
     } | null>;
     /** Reset expiry of every photo of a task to (upload time + N days). */

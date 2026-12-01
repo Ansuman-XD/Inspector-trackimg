@@ -14,6 +14,7 @@ import {
 } from "../lib/geo.js";
 import { ServiceError } from "../lib/errors.js";
 import { config } from "../config.js";
+import { s3Service } from "./s3Service.js";
 import { photoRepository } from "../repositories/photoRepository.js";
 
 export interface AssignTaskInput {
@@ -579,10 +580,21 @@ export const taskService = {
       const expiresAt = new Date(
         serverDate.getTime() + days * 24 * 60 * 60 * 1000,
       );
+      const photoId = `PH-${crypto.randomUUID()}`;
+      let s3Key: string | null = null;
+      let data: Buffer | null = input.photo.buffer;
+
+      if (s3Service.isConfigured()) {
+        s3Key = `stages/${taskId}/${stageId}`;
+        await s3Service.uploadPhoto(s3Key, input.photo.buffer, input.photo.mime);
+        data = null;
+      }
+
       await taskRepository.createStagePhoto({
-        id: `PH-${crypto.randomUUID()}`,
+        id: photoId,
         stageId,
-        data: input.photo.buffer,
+        data,
+        s3Key,
         mime: input.photo.mime,
         expiresAt,
       });

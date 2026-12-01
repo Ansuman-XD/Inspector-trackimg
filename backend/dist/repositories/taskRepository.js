@@ -1,4 +1,4 @@
-import { eq, and, ne, desc } from "drizzle-orm";
+import { eq, and, ne, desc, inArray } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { tasks, taskStages, stagePhotos, taskHistory, rejectedSubmissions, employees, locations, } from "../db/schema.js";
 export const taskRepository = {
@@ -100,6 +100,11 @@ export const taskRepository = {
     // Stages
     async findStagesByTaskId(taskId) {
         return db.select().from(taskStages).where(eq(taskStages.taskId, taskId));
+    },
+    async findStagesByTaskIds(taskIds) {
+        if (taskIds.length === 0)
+            return [];
+        return db.select().from(taskStages).where(inArray(taskStages.taskId, taskIds));
     },
     async findStage(taskId, type) {
         const res = await db

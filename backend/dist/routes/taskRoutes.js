@@ -37,13 +37,19 @@ taskRoutes.get("/", async (c) => {
         scheduledDate: query.date,
         status: query.status,
     });
-    // Fetch stages for the retrieved tasks
-    const tasksWithStages = await Promise.all(list.map(async (task) => {
-        const stages = await taskRepository.findStagesByTaskId(task.id);
-        return {
-            ...task,
-            stages,
-        };
+    // Fetch stages for all retrieved tasks in a single batched query
+    const allStages = await taskRepository.findStagesByTaskIds(list.map((t) => t.id));
+    const stagesByTaskId = new Map();
+    for (const stage of allStages) {
+        const existing = stagesByTaskId.get(stage.taskId);
+        if (existing)
+            existing.push(stage);
+        else
+            stagesByTaskId.set(stage.taskId, [stage]);
+    }
+    const tasksWithStages = list.map((task) => ({
+        ...task,
+        stages: stagesByTaskId.get(task.id) ?? [],
     }));
     return c.json(tasksWithStages);
 });

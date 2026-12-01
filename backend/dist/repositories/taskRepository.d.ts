@@ -22,6 +22,7 @@ export declare const taskRepository: {
     update(id: string, patch: Partial<NewTaskRecord>): Promise<TaskRecord | null>;
     delete(id: string): Promise<boolean>;
     findStagesByTaskId(taskId: string): Promise<TaskStageRecord[]>;
+    findStagesByTaskIds(taskIds: string[]): Promise<TaskStageRecord[]>;
     findStage(taskId: string, type: "check_in" | "check_out"): Promise<TaskStageRecord | null>;
     findStageByIdempotencyKey(key: string): Promise<TaskStageRecord | null>;
     createStage(record: NewTaskStageRecord): Promise<TaskStageRecord>;

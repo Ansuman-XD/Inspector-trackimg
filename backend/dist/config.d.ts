@@ -14,4 +14,11 @@ export declare const config: {
     photoRetentionDays: number;
     importantPhotoRetentionDays: number;
     notificationRetentionDays: number;
+    s3: {
+        endpoint: string;
+        accessKeyId: string;
+        secretAccessKey: string;
+        region: string;
+        bucket: string;
+    };
 };

@@ -193,7 +193,8 @@ export const stagePhotos = pgTable("stage_photos", {
     stageId: text("stage_id")
         .notNull()
         .references(() => taskStages.id, { onDelete: "cascade" }),
-    data: bytea("data").notNull(),
+    data: bytea("data"),
+    s3Key: text("s3_key"),
     mime: text("mime").default("image/jpeg").notNull(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(), // server time + 7 days
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -241,6 +242,7 @@ export const rejectedSubmissions = pgTable("rejected_submissions", {
         .notNull(),
     photoSha256: text("photo_sha256"),
     photoData: bytea("photo_data"),
+    photoS3Key: text("photo_s3_key"),
     photoMime: text("photo_mime"),
     resolvedBy: text("resolved_by").references(() => employees.id, {
         onDelete: "set null",

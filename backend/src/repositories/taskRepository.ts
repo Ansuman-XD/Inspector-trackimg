@@ -1,4 +1,4 @@
-import { eq, and, ne, sql, desc } from "drizzle-orm";
+import { eq, and, ne, sql, desc, inArray } from "drizzle-orm";
 import { db } from "../db/index.js";
 import {
   tasks,
@@ -152,6 +152,11 @@ export const taskRepository = {
   // Stages
   async findStagesByTaskId(taskId: string): Promise<TaskStageRecord[]> {
     return db.select().from(taskStages).where(eq(taskStages.taskId, taskId));
+  },
+
+  async findStagesByTaskIds(taskIds: string[]): Promise<TaskStageRecord[]> {
+    if (taskIds.length === 0) return [];
+    return db.select().from(taskStages).where(inArray(taskStages.taskId, taskIds));
   },
 
   async findStage(taskId: string, type: "check_in" | "check_out"): Promise<TaskStageRecord | null> {

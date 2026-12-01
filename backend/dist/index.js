@@ -71,6 +71,20 @@ if (process.env.NODE_ENV !== "test") {
         catch (err) {
             console.error(`❌ [DATABASE] Error during connection check: ${err.message}`);
         }
+        // Verify S3 Bucket Connection
+        try {
+            const { s3Service } = await import("./services/s3Service.js");
+            const s3Status = await s3Service.checkBucketConnection();
+            if (s3Status.ok) {
+                console.log(`✅ [STORAGE]  Bucket "${config.s3.bucket}" connected!`);
+            }
+            else {
+                console.error(`❌ [STORAGE]  Bucket check failed: ${s3Status.message}`);
+            }
+        }
+        catch (err) {
+            console.error(`❌ [STORAGE]  Error during bucket check: ${err.message}`);
+        }
         console.log("-------------------------------------------------------");
         console.log("📌 Mounted Endpoints:");
         console.log("   • GET    /health");

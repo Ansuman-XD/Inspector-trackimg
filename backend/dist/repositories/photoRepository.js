@@ -1,6 +1,7 @@
 import { eq, lt, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { stagePhotos, rejectedSubmissions } from "../db/schema.js";
+import { s3Service } from "../services/s3Service.js";
 export const photoRepository = {
     async findStagePhotoById(id) {
         const res = await db.select().from(stagePhotos).where(eq(stagePhotos.id, id));
@@ -12,12 +13,16 @@ export const photoRepository = {
     },
     async deleteExpiredPhotos(now = new Date()) {
         const res = await db.delete(stagePhotos).where(lt(stagePhotos.expiresAt, now)).returning();
+        if (s3Service.isConfigured()) {
+            await Promise.allSettled(res.filter((r) => r.s3Key).map((r) => s3Service.deletePhoto(r.s3Key)));
+        }
         return res.length;
     },
     async findRejectedPhoto(rejectedSubmissionId) {
         const res = await db
             .select({
             data: rejectedSubmissions.photoData,
+            s3Key: rejectedSubmissions.photoS3Key,
             mime: rejectedSubmissions.photoMime,
         })
             .from(rejectedSubmissions)
