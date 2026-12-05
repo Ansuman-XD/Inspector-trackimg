@@ -394,9 +394,13 @@ export const taskService = {
   },
   async start(id: string) {
     // Call backend API to record visit start
-    apiClient(`/tasks/${id}/start`, { method: "POST" }).catch((err) =>
-      console.warn("Backend start visit sync error:", err)
-    );
+    apiClient(`/tasks/${id}/start`, { method: "POST" })
+      .then(() => {
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("railtrack:sync-now"));
+        }
+      })
+      .catch((err) => console.warn("Backend start visit sync error:", err));
 
     patchTask(id, (t, db) => {
       const now = new Date();
@@ -443,7 +447,13 @@ export const taskService = {
         distance,
         passed,
       }),
-    }).catch((err) => console.warn("Backend record-gps sync error:", err));
+    })
+      .then(() => {
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("railtrack:sync-now"));
+        }
+      })
+      .catch((err) => console.warn("Backend record-gps sync error:", err));
 
     patchTask(id, (task, d) => {
       const { emp } = names(d, task);

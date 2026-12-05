@@ -4,6 +4,7 @@ import { employeeRepository } from "../repositories/employeeRepository.js";
 import { locationRepository } from "../repositories/locationRepository.js";
 import { haversine, todayIST, isPastCutoff, isPlannedBeforeCutoff, } from "../lib/geo.js";
 import { ServiceError } from "../lib/errors.js";
+import { broadcast } from "../lib/events.js";
 import { config } from "../config.js";
 import { s3Service } from "./s3Service.js";
 import { photoRepository } from "../repositories/photoRepository.js";
@@ -91,6 +92,7 @@ export const taskService = {
             note: `Visit assigned by Admin to ${emp.name} at ${loc.name}.`,
             after: created,
         });
+        broadcast({ type: "tasks-changed", taskId: created.id, employeeId: created.employeeId });
         return created;
     },
     // 2. Employee Self-Planning
@@ -181,6 +183,7 @@ export const taskService = {
             note: `Visit planned by employee at ${loc.name}.`,
             after: created,
         });
+        broadcast({ type: "tasks-changed", taskId: created.id, employeeId: created.employeeId });
         return created;
     },
     // 3. Employee Edit Self-Planned Visit (Rule 4: 9:00 AM IST cutoff)
@@ -241,6 +244,7 @@ export const taskService = {
                 scheduledDate: input.date,
                 notes: input.instructions?.trim() || "",
             });
+            broadcast({ type: "tasks-changed", taskId: id, employeeId: task.employeeId });
             return updated;
         }
         const updated = await taskRepository.update(id, {
@@ -248,6 +252,7 @@ export const taskService = {
             scheduledDate: input.date,
             notes: input.instructions?.trim() || "",
         });
+        broadcast({ type: "tasks-changed", taskId: id, employeeId: task.employeeId });
         return updated;
     },
     // 4. Employee Delete Self-Planned Visit (Rule 4: 9:00 AM IST cutoff)
@@ -303,6 +308,7 @@ export const taskService = {
             note: "Deleted by Admin.",
             before: task,
         });
+        broadcast({ type: "tasks-changed", taskId: id, employeeId: task.employeeId });
     },
     // 6. Stage Submission (Check-In / Check-Out)
     async submitStage(taskId, employeeId, input) {
@@ -486,6 +492,7 @@ export const taskService = {
             note: `${input.type === "check_in" ? "Check-In" : "Check-Out"} completed (${Math.round(distanceM)} m from site).`,
             after: stage,
         });
+        broadcast({ type: "tasks-changed", taskId: task.id, employeeId: task.employeeId });
         return { status: "accepted", stage, distance: distanceM };
     },
     // 7. Admin Override
@@ -538,6 +545,7 @@ export const taskService = {
             note: `Admin override applied for ${stageType === "check_in" ? "Check-In" : "Check-Out"}. Reason: ${reason}`,
             after: stage,
         });
+        broadcast({ type: "tasks-changed", taskId: task.id, employeeId: task.employeeId });
         return stage;
     },
     // 8. Admin marks / unmarks a visit as important (30-day photo retention)
@@ -562,6 +570,7 @@ export const taskService = {
                 ? `Marked important by Admin. Photos kept ${config.importantPhotoRetentionDays} days.`
                 : `Unmarked important by Admin. Photos kept ${config.photoRetentionDays} days.`,
         });
+        broadcast({ type: "tasks-changed", taskId: task.id, employeeId: task.employeeId });
         return updated;
     },
 };

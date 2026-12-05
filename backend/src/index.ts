@@ -16,6 +16,7 @@ import { lt } from "drizzle-orm";
 import { db } from "./db/index.js";
 import { notifications } from "./db/schema.js";
 import { notificationRoutes } from "./routes/notificationRoutes.js";
+import { eventRoutes } from "./routes/eventRoutes.js";
 import { notificationRepository } from "./repositories/notificationRepository.js";
 // import { config } from "./config.js";   // already imported, so skip if present
 
@@ -54,6 +55,7 @@ app.route("/admin", adminRoutes);
 app.route("/reports", reportRoutes);
 app.route("/", photoRoutes); // For POST /internal/cleanup directly
 app.route("/notifications", notificationRoutes);
+app.route("/events", eventRoutes);
 
 // Server startup
 if (process.env.NODE_ENV !== "test") {

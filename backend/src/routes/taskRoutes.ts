@@ -4,6 +4,7 @@ import { taskService } from "../services/taskService.js";
 import { taskRepository } from "../repositories/taskRepository.js";
 import { ServiceError } from "../lib/errors.js";
 import { requireAuth, requireAdmin } from "../middlewares/auth.js";
+import { broadcast } from "../lib/events.js";
 import { compressPhoto } from "../lib/image.js";
 
 const assignSchema = z.object({
@@ -155,6 +156,7 @@ taskRoutes.post("/:id/start", async (c) => {
     startedAt: new Date(),
   });
 
+  broadcast({ type: "tasks-changed", taskId: id, employeeId: task.employeeId });
   return c.json(updated);
 });
 
@@ -176,6 +178,7 @@ taskRoutes.post("/:id/record-gps", async (c) => {
     ...(passed && !task.reachedAt ? { reachedAt: new Date() } : {}),
   });
 
+  broadcast({ type: "tasks-changed", taskId: id, employeeId: task.employeeId });
   return c.json(updated);
 });
 

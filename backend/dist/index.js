@@ -13,6 +13,7 @@ import { adminRoutes } from "./routes/adminRoutes.js";
 import { reportRoutes } from "./routes/reportRoutes.js";
 import { photoRepository } from "./repositories/photoRepository.js";
 import { notificationRoutes } from "./routes/notificationRoutes.js";
+import { eventRoutes } from "./routes/eventRoutes.js";
 import { notificationRepository } from "./repositories/notificationRepository.js";
 // import { config } from "./config.js";   // already imported, so skip if present
 const app = new Hono();
@@ -44,6 +45,7 @@ app.route("/admin", adminRoutes);
 app.route("/reports", reportRoutes);
 app.route("/", photoRoutes); // For POST /internal/cleanup directly
 app.route("/notifications", notificationRoutes);
+app.route("/events", eventRoutes);
 // Server startup
 if (process.env.NODE_ENV !== "test") {
     const server = serve({

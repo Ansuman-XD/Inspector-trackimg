@@ -305,13 +305,7 @@ const submit = async () => {
       toast.message(`GPS accuracy is ±${fix.accuracy} m. Stand outdoors if this fails.`);
     }
 
-    // 3. Update task with this fresh (in-radius) fix so submitStage uses correct coords
-    taskService.recordGps(task.id, fix);
-
-    // 4. Local optimistic submit
-    taskService.submitStage(task.id, shot.url, shot.at);
-
-    // 5. Prepare photo + queue with FRESH coords
+    // 3. Prepare photo + queue with FRESH coords
     const res = await fetch(shot.url);
     const photoBlob = await res.blob();
     const idempotencyKey = `IDEMP-${task.id}-${stage}-${Date.now().toString(36)}`;
@@ -331,15 +325,30 @@ const submit = async () => {
     });
 
     if (navigator.onLine) {
-      await offlineQueue.syncAll();
+      const result = await offlineQueue.syncAll();
+      if (result.failed > 0) {
+        // Do NOT call taskService.submitStage. Remove failed item so it does not retry forever.
+        await offlineQueue.remove(idempotencyKey);
+        // Keep `shot` so the employee can retry without retaking the photo.
+        // syncAll() already shows the server's error toast.
+        return;
+      }
+      if (result.synced > 0) {
+        taskService.recordGps(task.id, fix);
+        taskService.submitStage(task.id, shot.url, shot.at);
+        setShot(null);
+        toast.success(
+          stage === "checkin"
+            ? "Checked in. Remember to check out before leaving."
+            : "Checked out. Visit completed.",
+        );
+        const { syncService } = await import("@/services/syncService");
+        await syncService.syncFromBackend();
+      }
+    } else {
+      // Offline: leave in queue, do NOT call submitStage, keep UI in neutral state
+      toast.message("Saved. Will upload when you are back online.");
     }
-
-    toast.success(
-      stage === "checkin"
-        ? "Checked in. Remember to check out before leaving."
-        : "Checked out. Visit completed.",
-    );
-    setShot(null);
   } catch (e) {
     setGpsErr((e as Error).message);
     toast.error((e as Error).message);
@@ -594,7 +603,7 @@ const submit = async () => {
                 </Button>
                 <Button className="h-12" onClick={submit} disabled={busy}>
   {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Send className="mr-1.5 h-4 w-4" />}
-  {busy ? "Checking location…" : `Submit ${stageLabel}`}
+  {busy ? "Submitting…" : `Submit ${stageLabel}`}
 </Button>
               </div>
             </>

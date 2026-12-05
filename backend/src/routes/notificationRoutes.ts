@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { notificationRepository } from "../repositories/notificationRepository.js";
 import { requireAuth } from "../middlewares/auth.js";
+import { broadcast } from "../lib/events.js";
 import { config } from "../config.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -71,6 +72,7 @@ notificationRoutes.post("/", async (c) => {
 
   try {
     await notificationRepository.insertMany(rows);
+    broadcast({ type: "notifications-changed" });
     return c.json({ success: true, saved: rows.length }, 201);
   } catch (err) {
     console.error("Notification save failed:", err);

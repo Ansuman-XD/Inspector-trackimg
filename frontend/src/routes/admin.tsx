@@ -17,6 +17,7 @@ import { OPEN } from "@/services/taskService";
 import { todayISO } from "@/lib/format";
 import { RdsoLogo, IrLogo, ORG, OrgCorners } from "@/components/rt/OrgLogos";
 import { syncService } from "@/services/syncService";
+import { eventService } from "@/services/eventService";
 import { HelpDialog } from "@/components/rt/HelpDialog";
 
 export const Route = createFileRoute("/admin")({
@@ -84,8 +85,12 @@ function AdminLayout() {
 const [helpOpen, setHelpOpen] = useState(false);
   useEffect(() => {
     if (session) {
-      syncService.startAutoSync(6000);
-      return () => syncService.stopAutoSync();
+      syncService.startAutoSync(30000);
+      eventService.start();
+      return () => {
+        eventService.stop();
+        syncService.stopAutoSync();
+      };
     }
   }, [session]);
 

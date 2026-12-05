@@ -4,6 +4,7 @@ import { taskService } from "../services/taskService.js";
 import { taskRepository } from "../repositories/taskRepository.js";
 import { ServiceError } from "../lib/errors.js";
 import { requireAuth, requireAdmin } from "../middlewares/auth.js";
+import { broadcast } from "../lib/events.js";
 import { compressPhoto } from "../lib/image.js";
 const assignSchema = z.object({
     employeeId: z.string().min(1, "Select an employee."),
@@ -141,6 +142,7 @@ taskRoutes.post("/:id/start", async (c) => {
         status: "in_progress",
         startedAt: new Date(),
     });
+    broadcast({ type: "tasks-changed", taskId: id, employeeId: task.employeeId });
     return c.json(updated);
 });
 // POST /tasks/:id/record-gps (Employee records GPS verification)
@@ -159,6 +161,7 @@ taskRoutes.post("/:id/record-gps", async (c) => {
         status: passed ? "location_reached" : "verification_failed",
         ...(passed && !task.reachedAt ? { reachedAt: new Date() } : {}),
     });
+    broadcast({ type: "tasks-changed", taskId: id, employeeId: task.employeeId });
     return c.json(updated);
 });
 // DELETE /tasks/:id (Employee or Admin deletes visit)

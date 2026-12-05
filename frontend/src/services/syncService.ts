@@ -1,4 +1,5 @@
 import { apiClient, tokenStorage } from "./apiClient";
+import { offlineQueue } from "./offlineQueue";
 import { storage } from "./storageService";
 import type { DB, Task, TaskStatus } from "@/types";
 import { taskDateTime } from "@/lib/format";
@@ -125,6 +126,13 @@ export const syncService = {
           apiClient<any[]>("/tasks").catch(() => null),
           apiClient<any[]>("/notifications").catch(() => null),
         ]);
+
+      const queuedItems = await offlineQueue.getAll().catch(() => []);
+      const pendingTaskIds = new Set(
+        queuedItems
+          .filter((i) => i.status === "queued" || i.status === "syncing")
+          .map((i) => i.taskId),
+      );
 
       storage.update((prev) => {
         const next: DB = { ...prev };
@@ -295,6 +303,9 @@ export const syncService = {
           const activeBackendTasks = tasks.filter((t: any) => t.status !== "cancelled");
           next.tasks = activeBackendTasks.map((t) => {
             const existing = prev.tasks.find((x) => x.id === t.id);
+            if (pendingTaskIds.has(t.id) && existing) {
+              return existing;
+            }
 
             const checkInStage = t.stages?.find((s: any) => s.type === "check_in");
             const checkOutStage = t.stages?.find((s: any) => s.type === "check_out");
@@ -439,6 +450,17 @@ return next;
     syncInterval = setInterval(() => {
       syncService.syncFromBackend();
     }, intervalMs);
+
+    if (typeof document !== "undefined") {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      document.addEventListener("visibilitychange", onVisibilityChange);
+    }
+    if (typeof window !== "undefined") {
+      window.removeEventListener("online", onOnline);
+      window.addEventListener("online", onOnline);
+      window.removeEventListener("railtrack:sync-now", onSyncNow);
+      window.addEventListener("railtrack:sync-now", onSyncNow);
+    }
   },
 
   stopAutoSync() {
@@ -446,5 +468,26 @@ return next;
       clearInterval(syncInterval);
       syncInterval = null;
     }
+    if (typeof document !== "undefined") {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    }
+    if (typeof window !== "undefined") {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("railtrack:sync-now", onSyncNow);
+    }
   },
 };
+
+function onVisibilityChange() {
+  if (typeof document !== "undefined" && document.visibilityState === "visible") {
+    syncService.syncFromBackend();
+  }
+}
+
+function onOnline() {
+  syncService.syncFromBackend();
+}
+
+function onSyncNow() {
+  syncService.syncFromBackend();
+}

@@ -8,6 +8,7 @@ import { useRoleGuard } from "@/hooks/useSession";
 import { useNavigate } from "@tanstack/react-router";
 import { EmployeeSessionContext } from "@/components/rt/employeeContext";
 import { syncService } from "@/services/syncService";
+import { eventService } from "@/services/eventService";
 import { useNotificationAlerts } from "@/hooks/useNotificationAlerts";
 import { NotificationPermissionBanner } from "@/components/rt/NotificationPermissionBanner";
 import { OrgStrip } from "@/components/rt/OrgLogos";
@@ -34,8 +35,12 @@ useNotificationAlerts(session?.userId ?? "");
 
   useEffect(() => {
     if (session) {
-      syncService.startAutoSync(6000);
-      return () => syncService.stopAutoSync();
+      syncService.startAutoSync(30000);
+      eventService.start();
+      return () => {
+        eventService.stop();
+        syncService.stopAutoSync();
+      };
     }
   }, [session]);
 

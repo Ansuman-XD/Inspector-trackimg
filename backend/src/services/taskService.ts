@@ -13,6 +13,7 @@ import {
   isPlannedBeforeCutoff,
 } from "../lib/geo.js";
 import { ServiceError } from "../lib/errors.js";
+import { broadcast } from "../lib/events.js";
 import { config } from "../config.js";
 import { s3Service } from "./s3Service.js";
 import { photoRepository } from "../repositories/photoRepository.js";
@@ -137,6 +138,7 @@ export const taskService = {
       after: created,
     });
 
+    broadcast({ type: "tasks-changed", taskId: created.id, employeeId: created.employeeId });
     return created;
   },
 
@@ -236,6 +238,7 @@ export const taskService = {
       after: created,
     });
 
+    broadcast({ type: "tasks-changed", taskId: created.id, employeeId: created.employeeId });
     return created;
   },
 
@@ -318,7 +321,8 @@ export const taskService = {
         scheduledDate: input.date,
         notes: input.instructions?.trim() || "",
       });
-      return updated!;
+      broadcast({ type: "tasks-changed", taskId: id, employeeId: task.employeeId });
+    return updated!;
     }
 
     const updated = await taskRepository.update(id, {
@@ -326,6 +330,7 @@ export const taskService = {
       scheduledDate: input.date,
       notes: input.instructions?.trim() || "",
     });
+    broadcast({ type: "tasks-changed", taskId: id, employeeId: task.employeeId });
     return updated!;
   },
 
@@ -387,6 +392,7 @@ export const taskService = {
       note: "Deleted by Admin.",
       before: task,
     });
+    broadcast({ type: "tasks-changed", taskId: id, employeeId: task.employeeId });
   },
 
   // 6. Stage Submission (Check-In / Check-Out)
@@ -620,6 +626,7 @@ export const taskService = {
       after: stage,
     });
 
+    broadcast({ type: "tasks-changed", taskId: task.id, employeeId: task.employeeId });
     return { status: "accepted", stage, distance: distanceM };
   },
 
@@ -692,6 +699,7 @@ export const taskService = {
       after: stage,
     });
 
+    broadcast({ type: "tasks-changed", taskId: task.id, employeeId: task.employeeId });
     return stage;
   },
   // 8. Admin marks / unmarks a visit as important (30-day photo retention)
@@ -723,6 +731,7 @@ export const taskService = {
         ? `Marked important by Admin. Photos kept ${config.importantPhotoRetentionDays} days.`
         : `Unmarked important by Admin. Photos kept ${config.photoRetentionDays} days.`,
     });
+    broadcast({ type: "tasks-changed", taskId: task.id, employeeId: task.employeeId });
     return updated!;
   },
 };
