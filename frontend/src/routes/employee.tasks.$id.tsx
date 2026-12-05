@@ -417,6 +417,7 @@ const submit = async () => {
           <KV k="Window" v={fmtWindow(task)} />
           <KV k="Priority" v={<PriorityTag p={task.priority} />} />
           <KV k="Radius" v={`${radius} m`} />
+          <KV k="Created At" v={fmtDateTime(task.createdAt)} />
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
           {self ? "Planned by you" : "Assigned by Admin"}

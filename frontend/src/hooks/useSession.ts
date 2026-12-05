@@ -43,18 +43,15 @@ export function useRoleGuard(role: Role) {
     const iv = setInterval(() => {
       taskService.tick();
       notificationService.purgeOld();
-      const cur = authService.current();
-      // Also treat missing JWT as expired
-      const hasToken =
-        typeof localStorage !== "undefined" &&
-        !!localStorage.getItem("railtrack.access_token");
-      if (!cur || !hasToken) {
-        setSession(null);
-        toast.info("Your session has expired. Please sign in again.");
-        navigate({ to: "/login", replace: true });
-        return;
-      }
-      setWarn(new Date(cur.expiresAt).getTime() - Date.now() < 2 * 60e3);
+    const cur = authService.current();
+if (!cur) {
+  setSession(null);
+  toast.info("Your session has expired. Please sign in again.");
+  navigate({ to: "/login", replace: true });
+  return;
+}
+setWarn(new Date(cur.expiresAt).getTime() - Date.now() < 2 * 60e3);
+      
     }, 15000);
 
     // Instant logout when API says session is dead
