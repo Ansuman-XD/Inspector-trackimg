@@ -66,10 +66,23 @@ export function useRoleGuard(role: Role) {
     };
     window.addEventListener("railtrack:session-expired", onExpired);
 
+        const recheck = () => {
+      if (document.visibilityState !== "visible") return;
+      if (!authService.current()) {
+        setSession(null);
+        toast.info("Your session has expired. Please sign in again.");
+        navigate({ to: "/login", replace: true });
+      }
+    };
+    document.addEventListener("visibilitychange", recheck);
+    window.addEventListener("focus", recheck);
+
     return () => {
       clearInterval(iv);
       ["pointerdown", "keydown"].forEach((ev) => window.removeEventListener(ev, onAct));
       window.removeEventListener("railtrack:session-expired", onExpired);
+            document.removeEventListener("visibilitychange", recheck);
+      window.removeEventListener("focus", recheck);
     };
   }, [role, navigate]);
 

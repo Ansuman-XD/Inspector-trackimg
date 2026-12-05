@@ -115,9 +115,9 @@ function VisitFlow() {
     </Link>
   );
 
-  const start = () => {
+   const start = async () => {
     try {
-      taskService.start(task.id);
+      await taskService.start(task.id);
       toast.success("Visit started. Verify your location to check in.");
     } catch (e) {
       toast.error((e as Error).message);
@@ -325,7 +325,11 @@ const submit = async () => {
     });
 
     if (navigator.onLine) {
-      const result = await offlineQueue.syncAll();
+           const result = await offlineQueue.syncAll();
+      if (result.sessionExpired) {
+        toast.error("Session expired. Your check-in/out is saved on this phone and will upload after you sign in again.");
+        return; // do NOT remove from queue
+      }
       if (result.failed > 0) {
         // Do NOT call taskService.submitStage. Remove failed item so it does not retry forever.
         await offlineQueue.remove(idempotencyKey);
@@ -334,7 +338,7 @@ const submit = async () => {
         return;
       }
       if (result.synced > 0) {
-        taskService.recordGps(task.id, fix);
+        // taskService.recordGps(task.id, fix);
         taskService.submitStage(task.id, shot.url, shot.at);
         setShot(null);
         toast.success(

@@ -336,12 +336,23 @@ export const syncService = {
                     ? "expired"
                     : "not_visited"
                 ) as TaskStatus;
-              } else {
-                // Still inside window: do not let backend wipe a more advanced local status
+                            } else {
+                // Still inside window: do not let a lagging backend wipe a local GPS advance.
+                // Especially: after "Verify for Check-Out", local is location_reached while
+                // backend may still briefly report checked_in until record-gps finishes.
                 if (
                   existing &&
-                  (existing.status === "in_progress" || existing.status === "location_reached") &&
-                  t.status === "assigned"
+                  existing.status === "location_reached" &&
+                  !checkOutStage &&
+                  ["assigned", "pending", "in_progress", "checked_in", "verification_failed"].includes(
+                    t.status,
+                  )
+                ) {
+                  status = "location_reached";
+                } else if (
+                  existing &&
+                  existing.status === "in_progress" &&
+                  (t.status === "assigned" || t.status === "pending")
                 ) {
                   status = existing.status;
                 }
@@ -409,15 +420,33 @@ export const syncService = {
                       : undefined,
                   }
                 : existing?.checkOut,
-              employeeLatitude:
-                existing?.employeeLatitude ?? (checkInStage ? checkInStage.lat : undefined),
+              // employeeLatitude:
+              //   existing?.employeeLatitude ?? (checkInStage ? checkInStage.lat : undefined),
+              // employeeLongitude:
+              //   existing?.employeeLongitude ?? (checkInStage ? checkInStage.lng : undefined),
+              // gpsAccuracy:
+              //   existing?.gpsAccuracy ?? (checkInStage ? checkInStage.accuracyM : undefined),
+              // distanceFromLocation:
+              //   existing?.distanceFromLocation ??
+              //   (checkInStage ? checkInStage.distanceM : undefined),
+                            employeeLatitude:
+                existing?.status === "location_reached" || existing?.status === "verification_failed"
+                  ? (existing.employeeLatitude ?? (checkInStage ? checkInStage.lat : undefined))
+                  : (existing?.employeeLatitude ?? (checkInStage ? checkInStage.lat : undefined)),
               employeeLongitude:
-                existing?.employeeLongitude ?? (checkInStage ? checkInStage.lng : undefined),
+                existing?.status === "location_reached" || existing?.status === "verification_failed"
+                  ? (existing.employeeLongitude ?? (checkInStage ? checkInStage.lng : undefined))
+                  : (existing?.employeeLongitude ?? (checkInStage ? checkInStage.lng : undefined)),
               gpsAccuracy:
-                existing?.gpsAccuracy ?? (checkInStage ? checkInStage.accuracyM : undefined),
+                existing?.status === "location_reached" || existing?.status === "verification_failed"
+                  ? (existing.gpsAccuracy ?? (checkInStage ? checkInStage.accuracyM : undefined))
+                  : (existing?.gpsAccuracy ?? (checkInStage ? checkInStage.accuracyM : undefined)),
               distanceFromLocation:
-                existing?.distanceFromLocation ??
-                (checkInStage ? checkInStage.distanceM : undefined),
+                existing?.status === "location_reached" || existing?.status === "verification_failed"
+                  ? (existing.distanceFromLocation ??
+                    (checkInStage ? checkInStage.distanceM : undefined))
+                  : (existing?.distanceFromLocation ??
+                    (checkInStage ? checkInStage.distanceM : undefined)),
               photo:
                 (checkOutStage && stagePhotoUrl(checkOutStage, existing?.checkOut?.photo)) ||
                 (checkInStage && stagePhotoUrl(checkInStage, existing?.checkIn?.photo)) ||

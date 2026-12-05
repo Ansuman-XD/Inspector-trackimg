@@ -1,5 +1,5 @@
 import type { Role, Session } from "@/types";
-import { apiClient, tokenStorage, type StoredTokens } from "./apiClient";
+import { apiClient, tokenStorage, refreshTokenExpired, type StoredTokens } from "./apiClient";
 import { prefs, storage } from "./storageService";
 
 const SESSION_KEY = "railtrack.session";
@@ -95,6 +95,12 @@ async changePassword(
 
     // Local idle timeout expired
     if (new Date(s.expiresAt) < new Date()) {
+      tokenStorage.clearTokens();
+      prefs.remove(SESSION_KEY);
+      return null;
+    }
+        // Refresh token's 7-day life is over → session is dead, force re-login
+    if (refreshTokenExpired()) {
       tokenStorage.clearTokens();
       prefs.remove(SESSION_KEY);
       return null;
