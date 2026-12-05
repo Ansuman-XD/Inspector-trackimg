@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { MapPin, Clock, ChevronRight } from "lucide-react";
 import { PriorityTag, StatusBadge } from "@/components/rt/common";
-import { fmtDate, fmtTime, fmtWindow } from "@/lib/format";
+import { fmtDate, fmtTime, fmtWindow, fmtDateTime } from "@/lib/format";
 import type { Task, VisitLocation } from "@/types";
 import { isSelfPlanned } from "@/lib/visitRules";
 
@@ -25,6 +25,9 @@ export function EmployeeTaskCard({ task, location }: { task: Task; location?: Vi
         <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{fmtDate(task.date)} · {fmtWindow(task)}</span>
         <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{task.id}</span>
       </div>
+      <p className="mt-1 text-[11px] text-muted-foreground">
+  Created At: {fmtDateTime(task.createdAt)}
+</p>
       <div className="mt-3 flex items-center justify-between"><PriorityTag p={task.priority} /><ChevronRight className="h-4 w-4 text-muted-foreground" /></div>
     </Link>
   );

@@ -145,6 +145,7 @@ export function TaskDrawer({ taskId, onClose }: { taskId: string | null; onClose
               <KV k="Priority" v={<PriorityTag p={t.priority} />} />
               <KV k="Assigned by" v={isSelfPlanned(t) ? "Employee (self-planned)" : "Admin"} />
               <KV k="Started" v={fmtDateTime(t.startedAt)} />
+              <KV k="Created At" v={fmtDateTime(t.createdAt)} />
               {t.instructions && (
                 <p className="mt-2 rounded-md bg-muted px-3 py-2 text-sm">{t.instructions}</p>
               )}

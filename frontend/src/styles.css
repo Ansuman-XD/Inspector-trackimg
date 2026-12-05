@@ -274,3 +274,110 @@ body.help-open .rt-nav-hide { visibility: hidden; }
     transparent
   );
 }
+
+
+/* =========================================================
+   VISIT MONITORING - PREMIUM SCROLLBAR
+========================================================= */
+
+/* Main monitoring page */
+.monitoring-page {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+/* ---------------------------------------------------------
+   1. HORIZONTAL TABLE SCROLLBAR
+--------------------------------------------------------- */
+
+.monitoring-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+/* Chrome, Edge and Safari */
+.monitoring-table-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.monitoring-table-scroll::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 999px;
+}
+
+.monitoring-table-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+  transition: background 0.25s ease;
+}
+
+/* Show scrollbar on hover */
+.monitoring-table-scroll:hover {
+  scrollbar-color:
+    color-mix(in srgb, var(--primary) 55%, transparent)
+    transparent;
+}
+
+.monitoring-table-scroll:hover::-webkit-scrollbar-thumb {
+  background: color-mix(
+    in srgb,
+    var(--primary) 55%,
+    transparent
+  );
+}
+
+/* Stronger scrollbar when hovering over thumb */
+.monitoring-table-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}
+
+/* ---------------------------------------------------------
+   2. VERTICAL PAGE SCROLLBAR
+--------------------------------------------------------- */
+
+/* Firefox */
+html:has(.monitoring-page) {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+html:has(.monitoring-page):hover {
+  scrollbar-color:
+    color-mix(in srgb, var(--primary) 55%, transparent)
+    transparent;
+}
+
+/* Chrome, Edge and Safari */
+html:has(.monitoring-page)::-webkit-scrollbar {
+  width: 6px;
+}
+
+html:has(.monitoring-page)::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html:has(.monitoring-page)::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+}
+
+html:has(.monitoring-page):hover::-webkit-scrollbar-thumb {
+  background: color-mix(
+    in srgb,
+    var(--primary) 55%,
+    transparent
+  );
+}
+
+html:has(.monitoring-page)::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}
