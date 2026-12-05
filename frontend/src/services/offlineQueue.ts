@@ -4,7 +4,7 @@
  * and syncing when connectivity returns.
  */
 
-import { apiClient } from "./apiClient";
+import { apiClient, tokenStorage, SESSION_EXPIRED_MSG  } from "./apiClient";
 
 const DB_NAME = "railtrack_offline_db";
 const DB_VERSION = 1;
@@ -95,15 +95,25 @@ export const offlineQueue = {
   /**
    * Syncs all queued submissions with the backend API.
    */
-  async syncAll(onProgress?: (submission: QueuedStageSubmission) => void): Promise<{
+   async syncAll(onProgress?: (submission: QueuedStageSubmission) => void): Promise<{
     synced: number;
     failed: number;
+    sessionExpired: boolean;
   }> {
+    // logged out → keep everything in the queue untouched
+    if (!tokenStorage.getAccessToken() && !tokenStorage.getRefreshToken()) {
+      return { synced: 0, failed: 0, sessionExpired: true };
+    }
+
     const list = await offlineQueue.getAll();
-    const queuedItems = list.filter((i) => i.status === "queued" || i.status === "rejected");
+    // "syncing" included: those were interrupted (app closed / phone slept)
+    const queuedItems = list.filter(
+      (i) => i.status === "queued" || i.status === "rejected" || i.status === "syncing",
+    );
 
     let synced = 0;
     let failed = 0;
+    let sessionExpired = false;
 
     for (const item of queuedItems) {
       await offlineQueue.update(item.id, { status: "syncing" });
@@ -117,39 +127,34 @@ export const offlineQueue = {
         formData.append("accuracy", String(item.accuracy));
         formData.append("deviceTime", item.deviceTime);
         formData.append("idempotencyKey", item.id);
+        if (item.photoBlob) formData.append("photo", item.photoBlob, `${item.type}.jpg`);
 
-        if (item.photoBlob) {
-          formData.append("photo", item.photoBlob, `${item.type}.jpg`);
-        }
-
-        await apiClient(`/tasks/${item.taskId}/stages`, {
-          method: "POST",
-          body: formData,
-        });
+        await apiClient(`/tasks/${item.taskId}/stages`, { method: "POST", body: formData });
 
         await offlineQueue.remove(item.id);
         synced++;
       } catch (err: any) {
+        const reason = err?.message || "Sync failed";
+
+        // Session problem is NOT a rejection: keep the item, stop, upload after next login
+        if (reason === SESSION_EXPIRED_MSG || /fetch|reach the server/i.test(reason)) {
+          await offlineQueue.update(item.id, { status: "queued" });
+          sessionExpired = reason === SESSION_EXPIRED_MSG;
+          break;
+        }
+
         failed++;
         console.error("❌ Stage sync to backend failed:", err);
-        const reason = err?.message || "Sync failed";
         try {
           const { toast } = await import("sonner");
           toast.error(`Check-in/out submission failed: ${reason}`);
         } catch {}
-        await offlineQueue.update(item.id, {
-          status: "rejected",
-          rejectReason: reason,
-        });
-        onProgress?.({
-          ...item,
-          status: "rejected",
-          rejectReason: reason,
-        });
+        await offlineQueue.update(item.id, { status: "rejected", rejectReason: reason });
+        onProgress?.({ ...item, status: "rejected", rejectReason: reason });
       }
     }
 
-    return { synced, failed };
+    return { synced, failed, sessionExpired };
   },
 };
 

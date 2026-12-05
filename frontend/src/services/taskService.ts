@@ -392,15 +392,11 @@ export const taskService = {
     const t = db.tasks.find((x) => x.id === id);
     return t ? lockMessage(db, t) : null;
   },
-  async start(id: string) {
-    // Call backend API to record visit start
-    apiClient(`/tasks/${id}/start`, { method: "POST" })
-      .then(() => {
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(new CustomEvent("railtrack:sync-now"));
-        }
-      })
-      .catch((err) => console.warn("Backend start visit sync error:", err));
+    async start(id: string) {
+    await apiClient(`/tasks/${id}/start`, { method: "POST" });
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("railtrack:sync-now"));
+    }
 
     patchTask(id, (t, db) => {
       const now = new Date();
@@ -463,12 +459,31 @@ export const taskService = {
         startedAt: task.startedAt ?? at,
         attempts: [...task.attempts, { at, lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy, distance, passed, demo: fix.demo }],
       };
-      if (passed) {
-        return {
-          task: { ...base, status: "location_reached" as const, reachedAt: task.reachedAt ?? at, verificationStatus: "verified" as const },
-          notifications: makeNotification(d, { type: "location_verified", title: `${label} location verified`, message: `${emp} is at ${loc.name} (${Math.round(distance)} m).`, audience: "admin", taskId: id }),
-        };
-      }
+    if (passed) {
+  // For check-in: location_reached is correct.
+  // For check-out: only move to location_reached when currently checked_in
+  // (employee explicitly verified for checkout). Never touch verified.
+  const nextStatus =
+    task.status === "verified"
+      ? "verified"
+      : "location_reached";
+
+  return {
+    task: {
+      ...base,
+      status: nextStatus as typeof task.status,
+      reachedAt: task.reachedAt ?? at,
+      verificationStatus: "verified" as const,
+    },
+    notifications: makeNotification(d, {
+      type: "location_verified",
+      title: `${label} location verified`,
+      message: `${emp} is at ${loc.name} (${Math.round(distance)} m).`,
+      audience: "admin",
+      taskId: id,
+    }),
+  };
+}
       return {
         task: { ...base, status: "verification_failed" as const, verificationStatus: "failed" as const },
         notifications: makeNotification(d, { type: "verification_failed", title: `${label} verification failed`, message: `${emp} was ${Math.round(distance)} m from ${loc.name}.`, audience: "admin", taskId: id }),

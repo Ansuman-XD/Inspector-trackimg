@@ -37,6 +37,7 @@ useNotificationAlerts(session?.userId ?? "");
     if (session) {
       syncService.startAutoSync(30000);
       eventService.start();
+            import("@/services/offlineQueue").then((m) => m.offlineQueue.syncAll()).catch(() => {});
       return () => {
         eventService.stop();
         syncService.stopAutoSync();

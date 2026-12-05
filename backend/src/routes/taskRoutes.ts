@@ -173,11 +173,25 @@ taskRoutes.post("/:id/record-gps", async (c) => {
     return c.json({ error: "Unauthorized: not your assigned visit." }, 403);
   }
 
+   // Lifecycle rules for GPS verification:
+  // - Check-in verify:  in_progress / verification_failed → location_reached
+  // - Check-out verify: checked_in / verification_failed → location_reached  (REQUIRED)
+  // - Never move verified / not_visited / expired / cancelled backward
+  const locked = ["verified", "not_visited", "expired", "cancelled"];
+
+  let nextStatus = task.status;
+  if (locked.includes(task.status)) {
+    // leave status unchanged
+  } else if (passed) {
+    nextStatus = "location_reached";
+  } else {
+    nextStatus = "verification_failed";
+  }
+
   const updated = await taskRepository.update(id, {
-    status: passed ? "location_reached" : "verification_failed",
+    status: nextStatus,
     ...(passed && !task.reachedAt ? { reachedAt: new Date() } : {}),
   });
-
   broadcast({ type: "tasks-changed", taskId: id, employeeId: task.employeeId });
   return c.json(updated);
 });

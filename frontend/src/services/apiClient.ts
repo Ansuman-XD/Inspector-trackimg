@@ -189,7 +189,24 @@ export interface StoredTokens {
   accessToken: string;
   refreshToken: string;
 }
+export const SESSION_EXPIRED_MSG = "Session expired. Please sign in again.";
 
+function jwtExpMs(token: string | null): number | null {
+  if (!token) return null;
+  try {
+    const p = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const { exp } = JSON.parse(atob(p));
+    return typeof exp === "number" ? exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+/** True when a refresh token exists but its 7-day life is over. */
+export function refreshTokenExpired(): boolean {
+  const exp = jwtExpMs(tokenStorage.getRefreshToken());
+  return exp !== null && exp <= Date.now();
+}
 let expiredNotified = false;
 
 export const tokenStorage = {
@@ -229,9 +246,13 @@ export function forceSessionExpired(message = "Session expired. Please sign in a
 /** One shared refresh for all parallel requests. */
 let refreshPromise: Promise<string> | null = null;
 
-function refreshAccessToken(): Promise<string> {
+function refreshAccessToken(staleAccess: string | null): Promise<string> {
   if (!refreshPromise) {
-    refreshPromise = (async () => {
+    const run = async (): Promise<string> => {
+      // another tab may already have refreshed while we waited for the lock
+      const current = tokenStorage.getAccessToken();
+      if (current && current !== staleAccess) return current;
+
       const refreshToken = tokenStorage.getRefreshToken();
       if (!refreshToken) throw new Error("No refresh token");
 
@@ -245,11 +266,14 @@ function refreshAccessToken(): Promise<string> {
       const tokens = (await res.json()) as StoredTokens;
       tokenStorage.setTokens(tokens);
       return tokens.accessToken;
-    })().finally(() => {
+    };
+
+    const locks = typeof navigator !== "undefined" ? (navigator as any).locks : undefined;
+    refreshPromise = (locks ? locks.request("railtrack-refresh", run) : run()).finally(() => {
       refreshPromise = null;
     });
   }
-  return refreshPromise;
+  return refreshPromise!;
 }
 
 async function parseResponse<T>(response: Response): Promise<T> {
@@ -267,7 +291,7 @@ async function parseResponse<T>(response: Response): Promise<T> {
 export async function apiClient<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const path = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
   const url = `${API_BASE_URL}${path}`;
-  const isAuthEndpoint = path.includes("/auth/");
+const isAuthEndpoint = /^\/auth\/(login|refresh|logout|change-password)/.test(path);
 
   const send = (token: string | null) => {
     const headers = new Headers(options.headers || {});
@@ -279,8 +303,9 @@ export async function apiClient<T>(endpoint: string, options: RequestInit = {}):
   };
 
   let response: Response;
+  const sentToken = tokenStorage.getAccessToken();
   try {
-    response = await send(tokenStorage.getAccessToken());
+    response = await send(sentToken);
   } catch {
     throw new Error(`Cannot reach the server (${API_BASE_URL}). Is the backend running?`);
   }
@@ -288,15 +313,15 @@ export async function apiClient<T>(endpoint: string, options: RequestInit = {}):
   // 401 → try one refresh, then retry once
   if (response.status === 401 && !isAuthEndpoint) {
     try {
-      const newToken = await refreshAccessToken();
+      const newToken = await refreshAccessToken(sentToken);
       response = await send(newToken);
     } catch {
       forceSessionExpired();
-      throw new Error("Session expired. Please sign in again.");
+throw new Error(SESSION_EXPIRED_MSG);
     }
     if (response.status === 401) {
       forceSessionExpired();
-      throw new Error("Session expired. Please sign in again.");
+     throw new Error(SESSION_EXPIRED_MSG);
     }
   }
 
