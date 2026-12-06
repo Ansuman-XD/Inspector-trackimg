@@ -55,6 +55,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
               {sectionChanged && <p className="px-3 pb-2 pt-5 text-[10px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/45">{n.section}</p>}
               <Link
                 to={n.to}
+                preload="intent"
                 onClick={onNavigate}
                 className="group flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                 activeProps={{ className: "!bg-sidebar-accent !text-sidebar-accent-foreground shadow-[inset_3px_0_0_var(--sidebar-primary)]" }}
