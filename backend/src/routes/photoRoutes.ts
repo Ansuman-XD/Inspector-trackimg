@@ -9,6 +9,12 @@ import { db } from "../db/index.js";
 import { taskStages } from "../db/schema.js";
 export const photoRoutes = new Hono();
 
+
+function toBuffer(v: unknown): Buffer {
+  if (Buffer.isBuffer(v)) return v;
+  if (typeof v === "string" && v.startsWith("\\x")) return Buffer.from(v.slice(2), "hex");
+  return Buffer.from(v as any);
+}
 // GET /photos/:id (Authenticated; id can be photo id PH-... or stage id STG-...)
 photoRoutes.get("/:id", requireAuth, async (c) => {
   const user = c.get("user");
@@ -49,22 +55,27 @@ photoRoutes.get("/:id", requireAuth, async (c) => {
     return c.json({ error: "Photo expired", expired: true }, 410);
   }
 
+   let bytes: Buffer;
+  let mime = photo.mime || "image/jpeg";
+
   if (photo.s3Key && s3Service.isConfigured()) {
-    const presignedUrl = await s3Service.getPresignedPhotoUrl(photo.s3Key);
-    return c.redirect(presignedUrl, 302);
+    try {
+      const obj = await s3Service.getPhotoBuffer(photo.s3Key);
+      bytes = obj.buffer;
+      mime = obj.mime || mime;
+    } catch (e) {
+      console.error("S3 photo read failed:", e);
+      return c.json({ error: "Photo storage unavailable" }, 502);
+    }
+  } else {
+    if (!photo.data) return c.json({ error: "Photo data missing" }, 404);
+    bytes = toBuffer(photo.data);
   }
 
-  if (!photo.data) {
-    return c.json({ error: "Photo data missing" }, 404);
-  }
-
-  // Convert Buffer → Uint8Array so Hono's TypeScript types accept it
-  const bytes = Buffer.from(photo.data as Buffer);
-
-  return new Response(bytes as unknown as BodyInit, {
+   return new Response(bytes as unknown as BodyInit, {
     status: 200,
     headers: {
-      "Content-Type": photo.mime || "image/jpeg",
+      "Content-Type": mime,
       "Cache-Control": "private, max-age=86400",
       "Content-Length": String(bytes.byteLength),
     },
@@ -80,17 +91,20 @@ photoRoutes.get("/rejected/:id", requireAuth, requireAdmin, async (c) => {
     return c.json({ error: "No photo attached to this rejected submission" }, 404);
   }
 
+  let bytes: Buffer;
+  let mime = photo.mime || "image/jpeg";
   if (photo.s3Key && s3Service.isConfigured()) {
-    const presignedUrl = await s3Service.getPresignedPhotoUrl(photo.s3Key);
-    return c.redirect(presignedUrl, 302);
+    const obj = await s3Service.getPhotoBuffer(photo.s3Key);
+    bytes = obj.buffer;
+    mime = obj.mime || mime;
+  } else {
+    bytes = toBuffer(photo.data);
   }
-
-  const bytes = Buffer.from(photo.data as Buffer);
 
   return new Response(bytes as unknown as BodyInit, {
     status: 200,
     headers: {
-      "Content-Type": photo.mime || "image/jpeg",
+      "Content-Type": mime,
       "Cache-Control": "private, max-age=86400",
       "Content-Length": String(bytes.byteLength),
     },
