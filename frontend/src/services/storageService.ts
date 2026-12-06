@@ -63,8 +63,10 @@ export const storage = {
     return cache;
   },
   /** Apply an immutable update and notify subscribers. */
-  update(fn: (db: DB) => DB) {
-    const next = fn(storage.get());
+   update(fn: (db: DB) => DB) {
+    const current = storage.get();
+    const next = fn(current);
+    if (next === current) return;   // nothing changed → no save, no re-render
     persist(next);
     cache = next;
     listeners.forEach((l) => l());

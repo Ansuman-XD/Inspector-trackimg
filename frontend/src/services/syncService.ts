@@ -340,13 +340,17 @@ export const syncService = {
                 // Still inside window: do not let a lagging backend wipe a local GPS advance.
                 // Especially: after "Verify for Check-Out", local is location_reached while
                 // backend may still briefly report checked_in until record-gps finishes.
+                               const isEmployee = authService.current()?.role === "employee";
+                const serverLagging = ["assigned", "pending", "in_progress", "verification_failed"].includes(t.status);
+                // checked_in on the server + local check-in exists = employee is verifying for CHECK-OUT
+                const checkoutVerifying = t.status === "checked_in" && !!existing?.checkIn;
+
                 if (
+                  isEmployee &&
                   existing &&
                   existing.status === "location_reached" &&
                   !checkOutStage &&
-                  ["assigned", "pending", "in_progress", "checked_in", "verification_failed"].includes(
-                    t.status,
-                  )
+                  (serverLagging || checkoutVerifying)
                 ) {
                   status = "location_reached";
                 } else if (
@@ -464,6 +468,7 @@ export const syncService = {
   next.notifications = mergeNotifications(prev.notifications, serverNotifs);
 }
 next.notifications = employeeAssignmentAlerts(next);
+if (JSON.stringify(next) === JSON.stringify(prev)) return prev;
 return next;
       });
     } catch (err) {
