@@ -164,8 +164,9 @@ function Monitoring() {
                     "Visit ID",
                     "Employee",
                     "Location",
-                    "Date",
                     "Created At",
+                    "Date",
+                    
                     "Window",
                     "Priority",
                     "Status",

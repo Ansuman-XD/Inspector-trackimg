@@ -33,6 +33,11 @@ export const s3Service = {
         });
         return getSignedUrl(s3Client, command, { expiresIn: expiresInSeconds });
     },
+    async getPhotoBuffer(key) {
+        const out = await s3Client.send(new GetObjectCommand({ Bucket: config.s3.bucket, Key: key }));
+        const bytes = await out.Body.transformToByteArray();
+        return { buffer: Buffer.from(bytes), mime: out.ContentType };
+    },
     async deletePhoto(key) {
         await s3Client.send(new DeleteObjectCommand({
             Bucket: config.s3.bucket,
