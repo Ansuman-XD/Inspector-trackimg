@@ -6,6 +6,7 @@ export declare const config: {
         refreshSecret: string;
         accessExpiresIn: string;
         refreshExpiresInDays: number;
+        employeeSessionHours: number;
     };
     corsOrigins: string[];
     internalCleanupSecret: string;

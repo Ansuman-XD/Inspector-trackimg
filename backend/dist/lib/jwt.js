@@ -5,9 +5,14 @@ export function generateAccessToken(payload) {
         expiresIn: "15m",
     });
 }
-export function generateRefreshToken(payload) {
-    return jwt.sign(payload, config.jwt.refreshSecret, {
-        expiresIn: "7d",
+// export function generateRefreshToken(payload: RefreshTokenPayload): string {
+//   return jwt.sign(payload, config.jwt.refreshSecret, {
+//     expiresIn: "7d",
+//   });
+// }
+export function generateRefreshToken(payload, expiresInSeconds = 7 * 24 * 60 * 60) {
+    return jwt.sign({ userId: payload.userId, tokenId: payload.tokenId }, config.jwt.refreshSecret, {
+        expiresIn: expiresInSeconds,
     });
 }
 export function verifyAccessToken(token) {

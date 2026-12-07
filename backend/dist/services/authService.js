@@ -39,11 +39,18 @@ export const authService = {
             role: employee.role,
             name: employee.name,
         };
+        // const accessToken = generateAccessToken(tokenPayload);
+        // const refreshToken = generateRefreshToken({ userId: employee.id, tokenId });
+        // // Store hashed refresh token in DB
+        // const expiresAt = new Date();
+        // expiresAt.setDate(expiresAt.getDate() + config.jwt.refreshExpiresInDays);
+        const refreshTtlSeconds = employee.role === "employee"
+            ? config.jwt.employeeSessionHours * 3600
+            : config.jwt.refreshExpiresInDays * 24 * 3600;
         const accessToken = generateAccessToken(tokenPayload);
-        const refreshToken = generateRefreshToken({ userId: employee.id, tokenId });
+        const refreshToken = generateRefreshToken({ userId: employee.id, tokenId }, refreshTtlSeconds);
         // Store hashed refresh token in DB
-        const expiresAt = new Date();
-        expiresAt.setDate(expiresAt.getDate() + config.jwt.refreshExpiresInDays);
+        const expiresAt = new Date(Date.now() + refreshTtlSeconds * 1000);
         await employeeRepository.createRefreshToken({
             id: tokenId,
             employeeId: employee.id,
@@ -96,9 +103,16 @@ export const authService = {
             role: employee.role,
             name: employee.name,
         });
-        const newRefreshToken = generateRefreshToken({ userId: employee.id, tokenId: newTokenId });
-        const expiresAt = new Date();
-        expiresAt.setDate(expiresAt.getDate() + config.jwt.refreshExpiresInDays);
+        // const newRefreshToken = generateRefreshToken({ userId: employee.id, tokenId: newTokenId });
+        // const expiresAt = new Date();
+        // expiresAt.setDate(expiresAt.getDate() + config.jwt.refreshExpiresInDays);
+        let refreshTtlSeconds = config.jwt.refreshExpiresInDays * 24 * 3600;
+        if (employee.role === "employee" && payload.exp) {
+            // keep the ORIGINAL login deadline (no extension on refresh)
+            refreshTtlSeconds = Math.max(1, Math.floor(payload.exp - Date.now() / 1000));
+        }
+        const newRefreshToken = generateRefreshToken({ userId: employee.id, tokenId: newTokenId }, refreshTtlSeconds);
+        const expiresAt = new Date(Date.now() + refreshTtlSeconds * 1000);
         await employeeRepository.createRefreshToken({
             id: newTokenId,
             employeeId: employee.id,

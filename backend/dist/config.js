@@ -8,6 +8,7 @@ export const config = {
         refreshSecret: process.env.JWT_REFRESH_SECRET || "dev_refresh_secret_min_32_characters_long_12345",
         accessExpiresIn: "15m",
         refreshExpiresInDays: 7,
+        employeeSessionHours: Number(process.env.EMPLOYEE_SESSION_HOURS) || 18,
     },
     corsOrigins: (process.env.CORS_ORIGINS || "http://localhost:5173,http://localhost:3000,https://inspector-trackimg2.vercel.app")
         .split(",")
