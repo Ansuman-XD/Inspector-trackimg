@@ -11,6 +11,7 @@ export interface AccessTokenPayload {
 export interface RefreshTokenPayload {
   userId: string;
   tokenId: string;
+  exp?: number;
 }
 
 export function generateAccessToken(payload: AccessTokenPayload): string {
@@ -19,9 +20,17 @@ export function generateAccessToken(payload: AccessTokenPayload): string {
   });
 }
 
-export function generateRefreshToken(payload: RefreshTokenPayload): string {
-  return jwt.sign(payload, config.jwt.refreshSecret, {
-    expiresIn: "7d",
+// export function generateRefreshToken(payload: RefreshTokenPayload): string {
+//   return jwt.sign(payload, config.jwt.refreshSecret, {
+//     expiresIn: "7d",
+//   });
+// }
+export function generateRefreshToken(
+  payload: RefreshTokenPayload,
+  expiresInSeconds: number = 7 * 24 * 60 * 60,
+): string {
+  return jwt.sign({ userId: payload.userId, tokenId: payload.tokenId }, config.jwt.refreshSecret, {
+    expiresIn: expiresInSeconds,
   });
 }
 

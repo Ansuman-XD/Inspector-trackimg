@@ -50,8 +50,7 @@ if (!cur) {
   navigate({ to: "/login", replace: true });
   return;
 }
-setWarn(new Date(cur.expiresAt).getTime() - Date.now() < 2 * 60e3);
-      
+setWarn(role !== "employee" && new Date(cur.expiresAt).getTime() - Date.now() < 2 * 60e3);      
     }, 15000);
 
     // Instant logout when API says session is dead

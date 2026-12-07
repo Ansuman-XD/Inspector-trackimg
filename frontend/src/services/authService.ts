@@ -37,7 +37,7 @@ export const authService = {
     });
 
     const now = new Date();
-    const minutes = remember ? 7 * 24 * 60 : 30;
+    const minutes = res.user.role === "employee" ? 18 * 60 : remember ? 7 * 24 * 60 : 30;
     const session: Session = {
       userId: res.user.badgeId,
       role: res.user.role,
@@ -123,7 +123,7 @@ async changePassword(
   /** Slide the idle timeout forward on activity. */
   touch() {
     const s = authService.current();
-    if (!s || s.remember) return;
+    if (!s || s.remember || s.role === "employee") return;
     const mins = 30;
     prefs.set(SESSION_KEY, {
       ...s,
