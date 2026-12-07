@@ -194,68 +194,7 @@ function VisitFlow() {
     }
   };
   
-//   const submit = async () => {
-//   if (!shot) return;
-//   setBusy(true);
-//   try {
-//     // 1. Fresh GPS reading at upload time
-//     const g = db.settings.gpsDemo;
-//     const fix = g.enabled
-//       ? demoPosition(loc.lat, loc.lng, g.mode)
-//       : await getBestPosition({ samples: 5, maxWaitMs: 20000, desiredAccuracyM: 25 });
 
-//     // 2. Must still be inside the radius, otherwise block the upload
-//     const dist = haversine(loc.lat, loc.lng, fix.lat, fix.lng);
-//     if (dist > radius) {
-//       toast.error(
-//         `You are ${fmtDistance(dist)} from the site. Move within ${radius} m and submit again.`,
-//       );
-//       return; // photo stays in `shot`, so they can retry without retaking it
-//     }
-//     setLastFix({ lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy ?? 999 });
-
-//     // 3. Build the offline-queue item using the FRESH position
-//     const res = await fetch(shot.url);
-//     const photoBlob = await res.blob();
-//     const idempotencyKey = `IDEMP-${task.id}-${stage}-${Date.now().toString(36)}`;
-//     const { offlineQueue } = await import("@/services/offlineQueue");
-
-//     await offlineQueue.queueSubmission({
-//       id: idempotencyKey,
-//       taskId: task.id,
-//       type: stage === "checkin" ? "check_in" : "check_out",
-//       lat: fix.lat,
-//       lng: fix.lng,
-//       accuracy: fix.accuracy ?? 999,
-//       deviceTime: shot.at,
-//       photoBlob,
-//       status: "queued",
-//       createdAt: Date.now(),
-//     });
-
-//     // 4. Online: wait for the server's answer BEFORE marking success locally
-//     if (navigator.onLine) {
-//       const r = await offlineQueue.syncAll();
-//       if (r.failed > 0) {
-//         await offlineQueue.remove(idempotencyKey); // don't retry a rejected stage forever
-//         return; // syncAll already showed the server's error toast
-//       }
-//     }
-
-//     // 5. Accepted (or saved offline): update local state
-//     taskService.submitStage(task.id, shot.url, shot.at);
-//     toast.success(
-//       stage === "checkin"
-//         ? "Checked in. Remember to check out before leaving."
-//         : "Checked out. Visit completed.",
-//     );
-//     setShot(null);
-//   } catch (e) {
-//     toast.error((e as Error).message);
-//   } finally {
-//     setBusy(false);
-//   }
-// };
 
 const submit = async () => {
   if (!shot) return;
@@ -324,34 +263,74 @@ const submit = async () => {
       createdAt: Date.now(),
     });
 
-    if (navigator.onLine) {
-           const result = await offlineQueue.syncAll();
+    // if (navigator.onLine) {
+    //        const result = await offlineQueue.syncAll();
+    //   if (result.sessionExpired) {
+    //     toast.error("Session expired. Your check-in/out is saved on this phone and will upload after you sign in again.");
+    //     return; // do NOT remove from queue
+    //   }
+    //   if (result.failed > 0) {
+    //     // Do NOT call taskService.submitStage. Remove failed item so it does not retry forever.
+    //     await offlineQueue.remove(idempotencyKey);
+    //     // Keep `shot` so the employee can retry without retaking the photo.
+    //     // syncAll() already shows the server's error toast.
+    //     return;
+    //   }
+    //   if (result.synced > 0) {
+    //     // taskService.recordGps(task.id, fix);
+    //     taskService.submitStage(task.id, shot.url, shot.at);
+    //     setShot(null);
+    //     toast.success(
+    //       stage === "checkin"
+    //         ? "Checked in. Remember to check out before leaving."
+    //         : "Checked out. Visit completed.",
+    //     );
+    //     const { syncService } = await import("@/services/syncService");
+    //     await syncService.syncFromBackend();
+    //   }
+    // } else {
+    //   // Offline: leave in queue, do NOT call submitStage, keep UI in neutral state
+    //   toast.message("Saved. Will upload when you are back online.");
+    // }
+
+        if (navigator.onLine) {
+      const result = await offlineQueue.syncAll();
+
+      // Session dead → keep queue, do NOT mark complete on phone
       if (result.sessionExpired) {
-        toast.error("Session expired. Your check-in/out is saved on this phone and will upload after you sign in again.");
-        return; // do NOT remove from queue
-      }
-      if (result.failed > 0) {
-        // Do NOT call taskService.submitStage. Remove failed item so it does not retry forever.
-        await offlineQueue.remove(idempotencyKey);
-        // Keep `shot` so the employee can retry without retaking the photo.
-        // syncAll() already shows the server's error toast.
+        toast.error(
+          "Session expired. Your check-in/out is saved on this phone and will upload after you sign in again.",
+        );
         return;
       }
-      if (result.synced > 0) {
-        // taskService.recordGps(task.id, fix);
-        taskService.submitStage(task.id, shot.url, shot.at);
-        setShot(null);
-        toast.success(
-          stage === "checkin"
-            ? "Checked in. Remember to check out before leaving."
-            : "Checked out. Visit completed.",
-        );
-        const { syncService } = await import("@/services/syncService");
-        await syncService.syncFromBackend();
+
+      // Server rejected (GPS / validation / error) → do NOT mark complete
+      if (result.failed > 0) {
+        await offlineQueue.remove(idempotencyKey);
+        // Keep `shot` so employee can retry without retaking photo.
+        // offlineQueue.syncAll() already shows the server error toast.
+        return;
       }
+
+      // Nothing uploaded → do NOT mark complete
+      if (result.synced === 0) {
+        toast.error("Check-in/out was not saved. Please try again.");
+        return;
+      }
+
+      // ONLY here: API accepted and data is in the database
+      taskService.submitStage(task.id, shot.url, shot.at);
+      setShot(null);
+      toast.success(
+        stage === "checkin"
+          ? "Checked in. Remember to check out before leaving."
+          : "Checked out. Visit completed.",
+      );
+      const { syncService } = await import("@/services/syncService");
+      await syncService.syncFromBackend();
     } else {
-      // Offline: leave in queue, do NOT call submitStage, keep UI in neutral state
-      toast.message("Saved. Will upload when you are back online.");
+      // Offline: queue only — never show "Checked in" until API succeeds later
+      toast.message("Saved offline. Will upload when you are back online.");
     }
   } catch (e) {
     setGpsErr((e as Error).message);
