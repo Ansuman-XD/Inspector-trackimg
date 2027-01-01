@@ -3,7 +3,10 @@ import { storage, uid } from "./storageService";
 import { makeActivity } from "./notificationService";
 import { apiClient } from "./apiClient";
 
-export type LocationInput = Omit<VisitLocation, "id" | "createdAt">;
+export type LocationInput = Omit<VisitLocation, "id" | "createdAt"> & {
+  /** Optional backend location-type ID (form usually sends `type` name only). */
+  locationTypeId?: string;
+};
 
 function validate(l: LocationInput) {
   if (l.name.trim().length < 3) throw new Error("Enter a location name.");
@@ -86,13 +89,20 @@ export const locationService = {
     }));
   },
 
-  async remove(id: string) {
-    // Call backend API
-    await apiClient(`/locations/${id}`, {
-      method: "DELETE",
-    });
+ async remove(id: string) {
+  const res = await apiClient<{ success: boolean; deletedTasks?: number }>(
+    `/locations/${id}`,
+    { method: "DELETE" },
+  );
 
-    storage.update((d) => ({ ...d, locations: d.locations.filter((l) => l.id !== id) }));
-  },
+  // Keep local cache in sync: location + all its tasks
+  storage.update((d) => ({
+    ...d,
+    locations: d.locations.filter((l) => l.id !== id),
+    tasks: d.tasks.filter((t) => t.locationId !== id),
+  }));
+
+  return res;
+},
 };
 

@@ -291,25 +291,27 @@ export function downloadReportingTimePdf(rows: ReportingRow[], date: string) {
   let y = header(doc, "EMPLOYEE REPORTING TIME REPORT", ref, fmtDateTime(new Date().toISOString()));
   y = section(doc, `Reporting Date - ${fmtDate(date)}`, y);
   autoTable(doc, {
-    ...gridBase,
-    startY: y,
-    head: [["Sr.", "Date", "Employee ID", "Name", "Check-In Time"]],
-    body: rows.length
-      ? rows.map((r, i) => [
-          String(i + 1),
-          fmtDate(date),
-          r.id,
-          r.name,
-          r.firstCheckIn ? fmtTime(r.firstCheckIn) : "Not reported",
-        ])
-      : [["-", "-", "-", "No employees found", "-"]],
-    headStyles: { fillColor: TINT, textColor: NAVY, fontStyle: "bold", halign: "center", fontSize: 8.5 },
-    columnStyles: {
-      0: { cellWidth: 12, halign: "center" },
-      1: { cellWidth: 32 },
-      2: { cellWidth: 32 },
-      4: { cellWidth: 40, halign: "center", fontStyle: "bold" },
-    },
-  });
+  ...gridBase,
+  startY: y,
+  head: [["Sr.", "Date", "Employee ID", "Name", "Check-In Time", "Last Check-Out"]],
+  body: rows.length
+    ? rows.map((r, i) => [
+        String(i + 1),
+        fmtDate(date),
+        r.id,
+        r.name,
+        r.firstCheckIn ? fmtTime(r.firstCheckIn) : "Not reported",
+        r.lastCheckOut ? fmtTime(r.lastCheckOut) : "—",
+      ])
+    : [["-", "-", "-", "No employees found", "-", "-"]],
+  headStyles: { fillColor: TINT, textColor: NAVY, fontStyle: "bold", halign: "center", fontSize: 8.5 },
+  columnStyles: {
+    0: { cellWidth: 12, halign: "center" },
+    1: { cellWidth: 26 },
+    2: { cellWidth: 26 },
+    4: { cellWidth: 30, halign: "center", fontStyle: "bold" },
+    5: { cellWidth: 30, halign: "center", fontStyle: "bold" },
+  },
+});
   finalize(doc, ref, `inspector-tracking-reporting-time-${date}.pdf`);
 }
