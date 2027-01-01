@@ -115,16 +115,16 @@ export const locationService = {
     return updated;
   },
 
-  async remove(id: string): Promise<void> {
-    const existing = await locationRepository.findById(id);
-    if (!existing) throw new ServiceError("Location not found", 404);
+ async remove(id: string): Promise<{ deletedTasks: number }> {
+  const existing = await locationRepository.findById(id);
+  if (!existing) throw new ServiceError("Location not found", 404);
 
-    // Referential delete guard
-    const taskCount = await locationRepository.countTasks(id);
-    if (taskCount > 0) {
-      throw new ServiceError("This location has visit records. Mark it inactive instead of deleting.", 409);
-    }
+  // Delete all tasks for this location first (stages/photos/history cascade via FK)
+  const deletedTasks = await locationRepository.deleteTasksByLocationId(id);
 
-    await locationRepository.remove(id);
-  },
+  const ok = await locationRepository.remove(id);
+  if (!ok) throw new ServiceError("Failed to delete location", 500);
+
+  return { deletedTasks };
+},
 };

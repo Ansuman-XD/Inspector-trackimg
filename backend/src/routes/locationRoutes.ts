@@ -77,8 +77,12 @@ locationRoutes.put("/:id", requireAdmin, async (c) => {
 locationRoutes.delete("/:id", requireAdmin, async (c) => {
   const id = c.req.param("id");
   try {
-    await locationService.remove(id);
-    return c.json({ success: true, message: "Location deleted" });
+    const result = await locationService.remove(id);
+    return c.json({
+      success: true,
+      message: "Location deleted",
+      deletedTasks: result.deletedTasks,
+    });
   } catch (err: any) {
     if (err instanceof ServiceError) return c.json({ error: err.message }, err.status as any);
     return c.json({ error: "Internal server error" }, 500);

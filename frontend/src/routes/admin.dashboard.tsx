@@ -843,14 +843,15 @@ function Dashboard() {
           <div className="dashboard-scroll max-h-[340px] overflow-auto">
   <table className="w-full text-sm">
 <thead className="sticky top-0 z-10 bg-muted text-left text-xs text-muted-foreground">
-                  <tr>
-                    <th className="w-16 px-4 py-2 font-medium">#</th>
-                  <th className="px-4 py-2 font-medium">Employee ID</th>
-                  <th className="px-4 py-2 font-medium">Name</th>
-                  <th className="px-4 py-2 font-medium">Department</th>
-                  <th className="px-4 py-2 font-medium">Visits</th>
-                  <th className="px-4 py-2 font-medium">Reporting Time (First Check-In)</th>
-                </tr>
+               <tr>
+  <th className="w-16 px-4 py-2 font-medium">#</th>
+  <th className="px-4 py-2 font-medium">Employee ID</th>
+  <th className="px-4 py-2 font-medium">Name</th>
+  <th className="px-4 py-2 font-medium">Department</th>
+  <th className="px-4 py-2 font-medium">Visits</th>
+  <th className="px-4 py-2 font-medium">Reporting Time (First Check-In)</th>
+  <th className="px-4 py-2 font-medium">Last Check-Out Time</th>
+</tr>
               </thead>
               <tbody>
                 {rtRows.map((r, index) => (
@@ -865,14 +866,21 @@ function Dashboard() {
                     <td className="px-4 py-2.5 font-medium">{r.name}</td>
                     <td className="px-4 py-2.5 text-muted-foreground">{r.department}</td>
                     <td className="px-4 py-2.5 tabular">{r.visits}</td>
-                    <td className="whitespace-nowrap px-4 py-2.5 tabular">
-                      {r.firstCheckIn ? (
-                        fmtTime(r.firstCheckIn)
-                      ) : (
-                        <span className="text-muted-foreground">Not reported</span>
-                      )}
-                    </td>
-                  </tr>
+                   <td className="whitespace-nowrap px-4 py-2.5 tabular">
+  {r.firstCheckIn ? (
+    fmtTime(r.firstCheckIn)
+  ) : (
+    <span className="text-muted-foreground">Not reported</span>
+  )}
+</td>
+<td className="whitespace-nowrap px-4 py-2.5 tabular">
+  {r.lastCheckOut ? (
+    fmtTime(r.lastCheckOut)
+  ) : (
+    <span className="text-muted-foreground">—</span>
+  )}
+</td>
+</tr>
                 ))}
               </tbody>
             </table>

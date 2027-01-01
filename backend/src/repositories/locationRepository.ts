@@ -28,6 +28,25 @@ export const locationRepository = {
     return Number(res[0]?.count || 0);
   },
 
+  async findTaskIdsByLocationId(locationId: string): Promise<string[]> {
+  const rows = await db
+    .select({ id: tasks.id })
+    .from(tasks)
+    .where(eq(tasks.locationId, locationId));
+  return rows.map((r) => r.id);
+},
+
+async deleteTasksByLocationId(locationId: string): Promise<number> {
+  // MySQL: no .returning() — count first
+  const ids = await this.findTaskIdsByLocationId(locationId);
+  if (ids.length === 0) return 0;
+
+  // Optional but safer if DB FKs are not applied: delete children first
+  // (task_stages / stage_photos / task_history already cascade in schema if FKs exist)
+  await db.delete(tasks).where(eq(tasks.locationId, locationId));
+  return ids.length;
+},
+
   async create(record: NewLocationRecord): Promise<LocationRecord> {
     const res = await db.insert(locations).values(record).returning();
     return res[0];
